@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hyrule Press swipe benchmark</title>
+<style>body{margin:0}pre{position:absolute;left:410px;top:10px;font:15px monospace}iframe{border:0}</style>
+<pre id="out"></pre>
+<script>
+// Run only in a local test checkout. Timing excludes idle preparation and paint.
+async function run(name){
+ const f=document.createElement('iframe')
+ f.width=390
+ f.height=844
+ f.src='../'+name+'.html#page-7'
+ await new Promise(resolve=>{f.onload=resolve;document.body.append(f)})
+ const doc=f.contentDocument,w=f.contentWindow,reader=doc.querySelector('#book')
+ const current=()=>parseInt(doc.querySelector('#num').textContent)
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+ await doc.fonts.ready
+ await wait(300)
+ const starts=[],total=[]
+ async function swipe(d,measure){
+  function fire(type,p){
+   const finger={identifier:7,target:reader,clientX:200-d*155*p,clientY:280+p*23}
+   const e=new w.Event(type,{bubbles:true,cancelable:true})
+   e.changedTouches=[finger]
+   e.touches=type==='touchend'?[]:[finger]
+   reader.dispatchEvent(e)
+  }
+  await wait(95)
+  const before=performance.now()
+  fire('touchstart',0)
+  fire('touchmove',.33)
+  const cost=performance.now()-before
+  void reader.offsetHeight // Include the first layout after the swipe starts.
+  fire('touchmove',.8)
+  fire('touchend',1)
+  if(measure){starts.push(cost);total.push(performance.now()-before)}
+ }
+ for(let i=0;i<4;i++)await swipe(i%2?-1:1,false)
+ await wait(800)
+ const route=[current()]
+ for(const d of [1,-1]){
+  for(let j=0;j<12;j++)await swipe(d,true)
+  await wait(350)
+  route.push(current())
+ }
+ function stats(a){
+  a.sort((a,b)=>a-b)
+  return [a[a.length>>1],a[Math.floor(a.length*.95)],a.reduce((t,v)=>t+v,0)/a.length].map(x=>x.toFixed(2)).join(' / ')
+ }
+ out.textContent+=name+' '+route+'\n'
+ if(route.join()!=='7,19,7')throw Error('Incomplete swipe sequence')
+ out.textContent+='p50 / p95 / avg ms\nstart '+stats(starts)+'\nwith layout '+stats(total)+'\n'
+ f.remove()
+}
+async function main(){
+ if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname))throw Error('Serve locally to avoid changing the live reading position.')
+ const order=location.search==='?reverse'?['index','baseline']:['baseline','index']
+ for(const name of order)await run(name)
+}
+main().catch(error=>out.textContent+=error.message)
+</script>
