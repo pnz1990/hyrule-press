@@ -20,6 +20,7 @@ function changeStep(id,value){
  if(state.done[t.parent])for(const s of group)state.steps[s.id]=true
  state.done[t.parent]=false
  state.steps[id]=value
+ state.resumeStep=id
  if(group.every(stepDone)){
    state.done[t.parent]=true
    for(const s of group)delete state.steps[s.id]
@@ -35,12 +36,18 @@ function focusStop(i,j){
  sheet.querySelectorAll('.stop,.direction').forEach(el=>{const s=p.steps[+el.dataset.n];el.classList.toggle('current',+el.dataset.n===j);el.classList.toggle('visited',stepDone(s));el.setAttribute('aria-current',+el.dataset.n===j?'step':'false')})
  const map=sheet.querySelector(".mapBody");if(map)map.innerHTML=planView(p,j)
  const note=sheet.querySelector('.field')
- if(note)note.innerHTML=field(p,j)
+ if(note){note.innerHTML=field(p,j);note.scrollTop=0}
  sheet.querySelectorAll('.score').forEach(e=>e.textContent=stepCount(p)+' / 6')
  sheet.querySelectorAll('.direction input').forEach((el,k)=>el.checked=stepDone(p.steps[k]))
  const line=sheet.querySelector('.direction.current')
  if(line){const box=line.closest('.log');if(line.offsetTop<box.scrollTop||line.offsetTop+line.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=line.offsetTop-6}
  update()
+}
+function resumeRoute(){
+ const last=allSteps.find(t=>t.id===state.resumeStep)
+ if(!last)return
+ const order=where(last).chapter.parts.flatMap(p=>p.steps)
+ return order.slice(order.indexOf(last)).find(t=>!stepDone(t))||order.find(t=>!stepDone(t))
 }
 function routeSearch(matches){
  return plates.flatMap(p=>p.steps.filter(t=>matches([p.chapter.name,p.chapter.age,p.name,p.level,t.action,t.label,t.detail].join(' '))).map(t=>`<button onclick="jumpStep('${t.id}')"><span><strong>${p.chapter.name} · ${t.action}</strong><small>${t.detail}</small></span><b>${routePage(p)+1}</b></button>`)).join('')

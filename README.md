@@ -28,3 +28,5 @@ Floor screens © Nintendo via [QuestFern's interactive atlas](https://questfern.
 ## Turning pages
 
 Drag across a page in either direction. Vary the pull height to tilt the curl. A short drag settles back and a flick carries through. The slider and index fan up to four leaves in a single-page layout and five in a spread. Reduced motion skips the animation. Three.js provides the transformation matrices for each hinge, leaving text and controls in the DOM.
+
+Run `node tests/atlas.cjs` from the repository root to check both page layouts, route coverage, floor assets and checklist synchronization.

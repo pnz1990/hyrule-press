@@ -94,7 +94,7 @@ const paperMotion=(()=>{
   const oldOffsets=previous.map(el=>Array.from(el.querySelectorAll('.story,.log,.field,.carto,.entries'),e=>e.scrollTop))
   state.page=Math.max(0,Math.min(N-1,n))
   const dest=base(),d=Math.sign(dest-old)
-  if(!drag)save()
+  if(!drag){save();if(linkedPage())history.replaceState(null,"","#page-"+(state.page+1))}
   render()
   if(id){
    let el=sheet.querySelector('[data-id="'+id+'"]')
@@ -199,7 +199,7 @@ const paperMotion=(()=>{
   const speed=e.timeStamp-g.at>100?0:Math.max(-3,Math.min(g.v,3))
   const commit=e.type==='pointerup'&&(g.f?g.distance>21&&g.target+speed*.13>.31:g.distance>45)
   if(!g.f){if(commit)navigate(g.to);return}
-  if(commit)save()
+  if(commit){save();if(linkedPage())history.replaceState(null,"","#page-"+(state.page+1))}
   g.f.returning=!commit
   settle(g.f,+commit,speed)
  }

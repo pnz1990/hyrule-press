@@ -68,3 +68,12 @@ dialog.bigMap{width:min(96vw,900px);max-height:96dvh;padding:14px}
 .keyline{padding-top:4px;font-weight:bold}
 .keyline button{padding:5px 10px;background:#194637;color:#fff3d6;font: bold max(14px,2.8cqw) Cond}
 .bigMap .keyline,.bigMap .keyline button{font-size:16px}
+.floorRail{display:flex;gap:2px;margin:3px 0 0;flex:none}
+.floorRail button{flex:1;min-height:34px;background:#e2d1a7;color:#44341e;font:700 clamp(13px,3cqw,17px) Cond;white-space:nowrap;padding:2px 0}
+.floorRail b{display:inline-block;background:#fffae2;color:#252319;border-radius:50%;min-width:1.28em;line-height:1.28}
+.floorRail .checked{background:#205542;color:#fff}
+.floorRail [aria-pressed=true]{background:#a32616;color:white}
+.floorRail [aria-pressed=true] b{background:#ffdd68}
+.bigMap .plan.floor{max-height:55dvh}
+.bigMap .floorRail button{min-height:40px}
+@media(max-height:775px) and (max-width:540px){.carto{overflow-y:auto}.mapBody{min-height:65cqw}.field{flex:0 0 auto;max-height:none}}

@@ -18,13 +18,13 @@ const trails=[
 '3:47,74|3:37,74|1:85,94|1:79,65|1:79,39|1:85,75 39,74',
 '1:84,135|1:85,98|1:76,65|1:76,36 93,14|1:76,10|1:76,7',
 '1:78,70 45,70|1:41,50|1:29,41|1:33,63|1:33,80|1:35,98',
-'3:104,136|1:104,103 147,103|3:138,102|1:147,103 105,103 68,103 68,90|2:159,82|2:137,101',
-'1:105,97|2:106,94|2:105,84|b1:118,102|b1:109,106|3:104,99 74,99',
+'3:104,136|1:104,103 147,103|3:138,102|1:147,103|1:105,103 105,123 46,123|2:46,103',
+'1:105,97|2:139,98|2:159,82|b1:109,106|1:68,90|3:104,99 74,99',
 '3:103,101 103,74|3:103,53|3:103,19 73,19|3:37,40|3:37,20|2:37,33 59,55',
 '3:138,102|2:104,99|2:104,114|2:104,99 106,62|1:104,103 105,50|1:137,35',
 '1:137,35|1:104,36 76,36|1:76,56|3:74,99|3:104,99 104,67|3:103,37',
-'b1:95,138|b1:95,110|b1:94,93|b1:94,68|b1:94,33|b2:94,6',
-'b1:105,98|b1:64,89|b1:33,89|b1:65,89 66,69 119,69|b1:128,82|b1:96,82 86,74',
+'b1:95,138|b1:95,110|b1:116,88|b2:112,103|b1:94,33|b2:94,6',
+'b1:94,97|b1:105,98|b1:33,89|b1:65,89 66,69 119,69|b1:128,82|b1:96,82 86,74',
 'b1:185,62|b1:117,61|b1:81,69|b1:149,62|b2:161,62|b3:162,66',
 'b3:197,123|b3:114,127|b3:129,119|b3:128,93|b3:150,78|b3:170,66',
 'b4:164,54|b4:139,54 50,54|b4:50,67|b4:50,54 30,54 30,69|b4:30,38|b4:30,54 50,54 50,90',
@@ -57,5 +57,6 @@ function planView(p,j,big=false){
   })
   html=`<svg class="plan floor" viewBox="-5 -6 220 162" aria-label="${p.chapter.name} · ${floor.toUpperCase()} · approximate landmarks"><image width="210" height="150" preserveAspectRatio="none" href="${src}"/><g fill="none" stroke-linejoin="round">${lines}</g>${pins}</svg>`
  }else html=diagram(p,j,big)
- return html+`<div class="keyline">${track?`<button onclick="switchPlan(${p.i},${big})">${hasFloor?'Route overview':'Floor plan'}</button>`:''}<span>${hasFloor?floor.toUpperCase()+' · Approx. route':'Diagram · not to scale'}</span><a href="https://questfern.com/oot/guides/interactive-map/?${ref}" target="_blank" rel="noopener">QuestFern ↗</a></div>`
+ const rail=hasFloor?`<div class="floorRail">${track.map((v,k)=>`<button aria-label="Step ${k+1}, ${v.floor.toUpperCase()}, ${p.steps[k].action}" aria-pressed="${k===j}" class="${stepDone(p.steps[k])?'checked':''}" onclick="selectPoint(${p.i},${k},${big})"><b>${k+1}</b> ${v.floor.toUpperCase()}</button>`).join('')}</div>`:''
+ return html+rail+`<div class="keyline">${track?`<button onclick="switchPlan(${p.i},${big})">${hasFloor?'Route overview':'Floor plan'}</button>`:''}<span>${hasFloor?floor.toUpperCase()+' · Approx. route':'Diagram · not to scale'}</span><a href="https://questfern.com/oot/guides/interactive-map/?${ref}" target="_blank" rel="noopener">QuestFern ↗</a></div>`
 }
