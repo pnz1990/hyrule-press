@@ -24,11 +24,38 @@ const paperMotion=(()=>{
    const strip=layer(leaf,'strip')
    copyPage(front,strip)
    if(back)copyPage(back,strip).classList.add('verso')
-   const shade=layer(strip,'glaze')
-   return {strip,shade}
+   layer(strip,'glaze')
+   return strip
   })
   return {leaf,bands}
  }
+ // Sample the continuous surface normal across the sheet, independently of
+ // the DOM strips. A broad overhead source lights both faces of the paper.
+ function paperLight(f,slope,axis,root,total,t,lift){
+  const {d,w,h,one}=f
+  const light=new THREE.Vector3(-.64,-.38,.78).normalize()
+  const normal=new THREE.Vector3(),eye=new THREE.Vector3(),half=new THREE.Vector3()
+  const span=Math.abs(slope)*h/w,stops=[],shadows=[]
+  for(let i=0;i<=48;i++){
+   const u=i/48
+   const across=clamp((u*(1+span)-span)/(1-span))
+   const angle=Math.min(pi,total*t+lift*(one?1.46:1.85)*(across-.5))
+   normal.set(0,0,1).applyAxisAngle(axis,-d*(angle-root)).applyAxisAngle(yAxis,-d*root)
+   eye.set(-d*w*u*Math.cos(angle),0,(one?1500:2200)-w*u*Math.sin(angle)).normalize()
+   if(normal.dot(eye)<0)normal.negate()
+   half.copy(eye).add(light).normalize()
+   const diffuse=clamp(normal.dot(light))
+   const specular=Math.pow(clamp(normal.dot(half)),26)
+   const grazing=1-clamp(normal.dot(eye))
+   const shade=lift*(.235*(1-diffuse)+.11*grazing*grazing)
+   const gloss=lift*.27*specular
+   stops.push('rgba(255,250,227,'+gloss.toFixed(4)+')')
+   shadows.push('rgba(46,30,16,'+shade.toFixed(4)+')')
+  }
+  const direction=Math.atan2(d,slope)+'rad,'
+  return 'linear-gradient('+direction+stops.join(',')+'),linear-gradient('+direction+shadows.join(',')+')'
+ }
+ const yAxis=new THREE.Vector3(0,1,0)
  function bend(f,page,t,tilt,rank){
   const {w,h,d,one}=f,{leaf,bands}=page
   const lift=Math.sin(t*pi),spine=d===1?0:w
@@ -42,9 +69,10 @@ const paperMotion=(()=>{
   const root=Math.max(0,total*t-lift*(one?.71:.91))
   pose.makeTranslation(spine,0,0).multiply(rot.makeRotationY(-d*root)).multiply(shift.makeTranslation(-spine,0,0))
   leaf.style.zIndex=t<.5?100-rank:10+rank
+  leaf.style.setProperty('--light',lift>.001?paperLight(f,slope,axis,root,total,t,lift):'none')
   let angle=root
   for(let k=0;k<bands.length;k++){
-   const {strip,shade}=bands[k],u=(k+.5)/bands.length
+   const strip=bands[k],u=(k+.5)/bands.length
    const [a,b]=cut(k),[c,e]=cut(k+1)
    const theta=Math.min(pi,total*t+lift*(one?1.46:1.85)*(u-.5))
    pose.multiply(shift.makeTranslation(a,0,0)).multiply(rot.makeRotationAxis(axis,-d*(theta-angle))).multiply(shift.makeTranslation(-a,0,0))
@@ -57,8 +85,6 @@ const paperMotion=(()=>{
    const m=pose.elements
    const reverse=m[8]*(spine-m[12])+m[9]*(h/2-m[13])+m[10]*((one?1500:2200)-m[14])<0
    strip.classList.toggle('reverse',reverse)
-   const glint=Math.exp(-Math.pow((theta-1.02)*4,2))
-   shade.style.background=glint>.48?'rgba(255,249,212,'+(.19*lift*glint)+')':'rgba(40,21,4,'+(.33*lift*Math.sin(theta)**3)+')'
    strip.style.zIndex=String(k+1)
   }
  }
@@ -72,19 +98,16 @@ const paperMotion=(()=>{
   f.shadow.style.opacity=.32*darkness
   f.shadow.style.transform='translateX('+f.d*(.5-value)*62+'%)'
  }
- function finish(commit=true){
+ function finish(){
   cancelAnimationFrame(raf)
   if(!flight)return
   const f=flight;flight=null
-  if(f.drag){
-   sheet.style.opacity=''
-   if(commit){state.page=f.destination;render()}
-  }
+  if(f.drag)sheet.style.opacity=''
   f.stage.remove()
   book.classList.remove('turning')
  }
  function start(n,id,drag=false,instant=false){
-  finish(!flight?.returning)
+  finish()
   drawer.close()
   const old=base(),one=mq.matches,size=one?1:2
   const previous=[...sheet.children],w=book.clientWidth/size
@@ -148,7 +171,7 @@ const paperMotion=(()=>{
    f.value=goal+(offset+impulse*dt)*decay
    v=(v-rate*impulse*dt)*decay
    if(Math.abs(f.value-goal)<.002&&Math.abs(v)<.05||goal===1&&f.value>=1||goal===0&&f.value<=0){
-     finish(!!goal);return
+     finish();return
    }
    paint(f,clamp(f.value),f.tilt)
    raf=requestAnimationFrame(tick)
@@ -156,7 +179,7 @@ const paperMotion=(()=>{
   raf=requestAnimationFrame(tick)
  }
  function navigate(n,id,instant){
-  if(gesture?.f)finish(false)
+  if(gesture?.f)finish()
   gesture=null
   const f=start(n,id,false,instant)
   if(f){paint(f,0,f.tilt);settle(f,1)}
@@ -166,8 +189,8 @@ const paperMotion=(()=>{
   if(linkedPage())history.replaceState(null,'','#page-'+(state.page+1))
  }
  function begin(point,e,id,touch){
-  if(gesture||e.target.closest('input,select,textarea'))return
-  if(flight)finish(!flight.returning)
+  if(gesture||e.target.closest('input:not([type=checkbox]),select,textarea'))return
+  if(flight)finish()
   const rect=book.getBoundingClientRect()
   gesture={x:point.clientX,y:point.clientY,last:point.clientX,at:e.timeStamp,
    v:0,id,touch,grab:2*(point.clientY-rect.top)/rect.height-1}
@@ -217,6 +240,7 @@ const paperMotion=(()=>{
   if(!g)return
   // A short flick may deliver its only substantial displacement on touchend.
   if(!cancel&&!g.d)move(point,e)
+  if(gesture!==g)return
   gesture=null
   if(!g.d)return
   suppressUntil=performance.now()+240
@@ -225,8 +249,9 @@ const paperMotion=(()=>{
   const width=g.f?.w||book.clientWidth/(mq.matches?1:2)
   const commit=!cancel&&(distance>=Math.min(68,width*.15)||distance>=27&&speed>.32)
   if(!g.f){if(commit)navigate(g.to);return}
-  if(commit){state.page=g.to;rememberPage()}
-  g.f.returning=!commit
+  // The next touch may start before the spring settles. Mount the destination
+  // now, behind the animated copy, so finishing cannot detach its touch target.
+  if(commit){state.page=g.to;rememberPage();render()}
   settle(g.f,+commit,Math.max(-3,Math.min(speed*1000/width,3)))
  }
  // Use one input stream per gesture. Native touch avoids implicit pointer
@@ -234,6 +259,8 @@ const paperMotion=(()=>{
  const nativeTouch='ontouchstart' in window
  book.addEventListener('touchstart',e=>{
   if(e.touches.length!==1){release(null,e,true);return}
+  // Recover if the OS interrupted a previous touch without delivering its end.
+  if(gesture){if(gesture.f)finish();gesture=null}
   const p=e.touches[0]
   begin(p,e,p.identifier,true)
  },{passive:true})

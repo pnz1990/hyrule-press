@@ -26,7 +26,7 @@ dialog{background:#faf1d8;color:var(--ink);border:0;border-top:6px solid #ae3022
 .strip.reverse .verso{visibility:visible}
 .single .strip.reverse .paper{visibility:visible;opacity:.13}
 .strip .paper:before{display:none}
-.glaze{z-index:15}
+.glaze{z-index:15;background:var(--light);-webkit-mask-image:linear-gradient(#fff,rgba(0,0,0,.74));mask-image:linear-gradient(#fff,rgba(0,0,0,.74))}
 .turning{cursor:grabbing}
 .shadeMask{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
 .story,.log,.field,.carto,.entries{touch-action:pan-y pinch-zoom}
