@@ -18,3 +18,9 @@ The static entry point is `index.html`. Keep the assets alongside it. The GitHub
 ## Credits
 
 Independent fan guide. The Legend of Zelda, game imagery and map are © Nintendo. See the in-app atlas for references. Third-party library and font licenses are included alongside the assets.
+
+## Dungeon atlas
+
+[Jump to the atlas](https://pnz1990.github.io/hyrule-press/#page-69). 37 route spreads link 222 individual steps to the original checklist. Select a number to follow a stop. Route diagrams show travel order. Floor overlays are approximate landmark guides, not exact walking tracks. The castle and training ground use route diagrams only.
+
+Floor screens © Nintendo via [QuestFern's interactive atlas](https://questfern.com/oot/guides/interactive-map/). Route references include [QuestFern](https://questfern.com/oot/). This is an unofficial guide.
