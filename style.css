@@ -8,3 +8,25 @@ dialog{background:#faf1d8;color:var(--ink);border:0;border-top:6px solid #ae3022
 @media(max-width:540px){#book:not(:has(.article)){aspect-ratio:.65}.cover .hero{top:31.5%;width:79%;left:13%}.zel{top:10%}.band{padding-block:1.7cqw}.burst{top:51%}.strap{padding-bottom:7cqw}.entry small{font-size:3.7cqw}.entry strong{font-size:5.5cqw}.kicker{font-size:3.6cqw}.toc h1{font-size:13.5cqw}}
 @media(max-width:360px){header{gap:3.5vw}.whats span{font-size:10px}.brand{font-size:14px}footer{gap:5px}}
 @media(max-height:600px) and (orientation:landscape){header{height:50px}footer{height:46px}#book:has(.article){height:max(280px,calc(100dvh - 120px));aspect-ratio:auto}.round{position:absolute;top:45%}.prev{left:1vw}.next{right:1vw}}
+
+/* Each fold has its own local perspective. Keep vertical reading gestures native. */
+#book{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+#book img{-webkit-user-drag:none}
+.turnStage,.stationary,.leaf,.strip,.glaze,.cast{position:absolute;inset:0;pointer-events:none}
+.turnStage{z-index:9}
+.turnStage.single{overflow:hidden}
+.stationary{display:flex}
+.cast{z-index:1;background:linear-gradient(90deg,transparent 14%,#311b09 50%,transparent 86%);clip-path:inset(0)}
+.leaf{width:50%;perspective:2200px;perspective-origin:0 50%}
+.single .leaf{width:100%;perspective:1500px}
+.strip{transform-origin:0 0;will-change:transform;background:#fff3d5}
+.strip .paper{position:absolute;width:100%;inset:0}
+.strip .verso{transform:scaleX(-1);visibility:hidden}
+.strip.reverse .paper{visibility:hidden}
+.strip.reverse .verso{visibility:visible}
+.single .strip.reverse .paper{visibility:visible;opacity:.13}
+.strip .paper:before{display:none}
+.glaze{z-index:15}
+.turning{cursor:grabbing}
+.shadeMask{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.story,.log,.field,.carto,.entries{touch-action:pan-y pinch-zoom}
