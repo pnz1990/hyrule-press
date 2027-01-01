@@ -1,1 +1,20 @@
 # hyrule-press
+Zelda OOT remake guide inspired on 90s games magazines 
+
+[Open Hyrule Press](https://pnz1990.github.io/hyrule-press/)
+
+## Run locally
+
+Serve the repository root with `python3 -m http.server 8000` and visit http://localhost:8000/. No build or backend is required.
+
+## Save data
+
+Progress, bookmarks, selected age, region and last page use the browser's local storage under `hyrule-press-1`. Use **Progress → Export** in the original browser and **Progress → Import** on a different domain, browser or device. Importing replaces the destination save after confirmation. Keep backups out of the public repository.
+
+## Publishing
+
+The static entry point is `index.html`. Keep the assets alongside it. The GitHub Pages publishing branch is `gh-pages` at the repository root. To release a new version from an up-to-date main branch, run `git push origin main:gh-pages`.
+
+## Credits
+
+Independent fan guide. The Legend of Zelda, game imagery and map are © Nintendo. See the in-app atlas for references. Third-party library and font licenses are included alongside the assets.
