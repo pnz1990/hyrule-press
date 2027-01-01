@@ -76,12 +76,9 @@ const paperMotion=(()=>{
   cancelAnimationFrame(raf)
   if(!flight)return
   const f=flight;flight=null
-  if(!commit){
-   f.previous.forEach(el=>el.style.opacity='')
-   state.page=f.oldPage
-   sheet.replaceChildren(...f.previous)
-   f.previous.forEach((el,i)=>el.querySelectorAll('.story,.log,.field,.carto,.entries').forEach((e,k)=>e.scrollTop=f.oldOffsets[i][k]))
-   update()
+  if(f.drag){
+   sheet.style.opacity=''
+   if(commit){state.page=f.destination;render()}
   }
   f.stage.remove()
   book.classList.remove('turning')
@@ -89,13 +86,15 @@ const paperMotion=(()=>{
  function start(n,id,drag=false,instant=false){
   finish(!flight?.returning)
   drawer.close()
-  const old=base(),oldPage=state.page,one=mq.matches,size=one?1:2
+  const old=base(),one=mq.matches,size=one?1:2
   const previous=[...sheet.children],w=book.clientWidth/size
-  const oldOffsets=previous.map(el=>Array.from(el.querySelectorAll('.story,.log,.field,.carto,.entries'),e=>e.scrollTop))
-  state.page=Math.max(0,Math.min(N-1,n))
-  const dest=base(),d=Math.sign(dest-old)
-  if(!drag){save();if(linkedPage())history.replaceState(null,"","#page-"+(state.page+1))}
-  render()
+  const destination=Math.max(0,Math.min(N-1,n))
+  const dest=destination-destination%size,d=Math.sign(dest-old)
+  if(!drag){
+   state.page=destination
+   rememberPage()
+   render()
+  }
   if(id){
    let el=sheet.querySelector('[data-id="'+id+'"]')
    if(el){el.classList.add('hit');let box=el.closest('.story');box.scrollTop=el.offsetTop-box.offsetTop-40}
@@ -104,9 +103,10 @@ const paperMotion=(()=>{
   const stage=layer(book,'turnStage'+(one?' single':''))
   stage.inert=true;stage.setAttribute('aria-hidden','true')
   book.classList.add('turning')
+  // Leave the live touch target attached until the gesture settles.
+  // Reparenting a touched element can interrupt its event stream on iOS.
+  const under=drag?layer(stage,'stationary'):sheet
   const stack=layer(stage,'stationary')
-  stack.append(...previous)
-  previous.forEach((el,i)=>el.querySelectorAll('.story,.log,.field,.carto,.entries').forEach((e,k)=>e.scrollTop=oldOffsets[i][k]))
   const side=d>0&&!one?1:0
   const shadow=layer(layer(stage,'shadeMask'),'cast')
   const distance=Math.abs(dest-old)/size,num=Math.min(distance,one?4:5)
@@ -117,14 +117,22 @@ const paperMotion=(()=>{
    el.innerHTML=pageContent(x)
    return el
   }
+  if(drag){
+   for(let k=0;k<size;k++)under.append(sample(dest+k))
+   sheet.style.opacity='0'
+  }
+  if(!one){
+   const fixed=drag?copyPage(previous[1-side],stack):previous[1-side]
+   if(!drag)stack.append(fixed)
+   fixed.style.marginLeft=side?'0':'50%'
+  }
   for(let k=0;k<num;k++){
    const page=old+d*size*Math.round(k*distance/num)
    const front=k?sample(page+side):previous[side]
-   const back=one?null:k===num-1?sheet.children[1-side]:sample(page+d*size+1-side)
+   const back=one?null:k===num-1?under.children[1-side]:sample(page+d*size+1-side)
    leaves.push(makeLeaf(stage,front,back,d,one,num===1?10:4))
   }
-  previous[side].style.opacity='0'
-  flight={stage,leaves,shadow,w,h:book.clientHeight,d,one,oldPage,previous,oldOffsets,delay:.34,value:0,tilt:.65}
+  flight={stage,leaves,shadow,w,h:book.clientHeight,d,one,drag,destination,delay:.34,value:0,tilt:.65}
   return flight
  }
  function settle(f,goal,speed=0){
@@ -153,30 +161,44 @@ const paperMotion=(()=>{
   const f=start(n,id,false,instant)
   if(f){paint(f,0,f.tilt);settle(f,1)}
  }
- book.addEventListener('pointerdown',e=>{
-  if(flight?.returning)finish(false)
-  if(!e.isPrimary||e.button!==0||e.target.closest('input,select,textarea'))return
+ function rememberPage(){
+  save()
+  if(linkedPage())history.replaceState(null,'','#page-'+(state.page+1))
+ }
+ function begin(point,e,id,touch){
+  if(gesture||e.target.closest('input,select,textarea'))return
+  if(flight)finish(!flight.returning)
   const rect=book.getBoundingClientRect()
-  gesture={x:e.clientX,y:e.clientY,last:e.clientX,at:e.timeStamp,v:0,id:e.pointerId,grab:2*(e.clientY-rect.top)/rect.height-1}
- })
- book.addEventListener('pointermove',e=>{
+  gesture={x:point.clientX,y:point.clientY,last:point.clientX,at:e.timeStamp,
+   v:0,id,touch,grab:2*(point.clientY-rect.top)/rect.height-1}
+ }
+ function move(point,e){
   const g=gesture
-  if(!g||g.id!==e.pointerId)return
-  const dx=e.clientX-g.x,dy=e.clientY-g.y
+  const dx=point.clientX-g.x,dy=point.clientY-g.y
   if(!g.d){
-   if(Math.hypot(dx,dy)<7)return
-   if(Math.abs(dx)<Math.abs(dy)*1.15){gesture=null;return}
+   if(Math.max(Math.abs(dx),Math.abs(dy))<9)return
+   if(Math.abs(dy)>Math.abs(dx)*1.25){gesture=null;return}
+   if(Math.abs(dx)<Math.abs(dy))return
    g.d=-Math.sign(dx)
    g.to=base()+g.d*(mq.matches?1:2)
    if(g.to<0||g.to>=N){gesture=null;return}
-   book.setPointerCapture(e.pointerId)
-   if(!reduce.matches&&window.THREE){g.f=start(g.to,null,true);if(g.f)paint(g.f,0,g.grab)}
+   if(!g.touch&&book.hasPointerCapture?.(g.id)===false&&book.setPointerCapture){
+    try{book.setPointerCapture(g.id)}catch{} // Window listeners also follow uncaptured drags.
+   }
+   if(!reduce.matches&&window.THREE){
+    g.f=start(g.to,null,true)
+    if(g.f)paint(g.f,0,g.grab)
+   }
   }
+  if(e.cancelable)e.preventDefault()
   g.distance=-g.d*dx
+  const dt=e.timeStamp-g.at
+  if(dt>0&&point.clientX!==g.last){
+   g.v=.35*g.v-.65*g.d*(point.clientX-g.last)/Math.max(5,dt)
+   g.last=point.clientX;g.at=e.timeStamp
+  }
   if(!g.f)return
   const f=g.f
-  g.v=g.v*.35-.65*g.d*(e.clientX-g.last)*1000/Math.max(5,e.timeStamp-g.at)/f.w
-  g.last=e.clientX;g.at=e.timeStamp
   g.target=clamp(g.distance/(f.w*(f.one?1:1.8)))
   g.tilt=Math.max(-1.2,Math.min(1.2,g.grab-dy*3/f.h))
   if(g.animating)return
@@ -189,22 +211,55 @@ const paperMotion=(()=>{
    else g.animating=false
   }
   raf=requestAnimationFrame(follow)
- })
- function release(e){
+ }
+ function release(point,e,cancel=false){
   const g=gesture
-  if(!g||g.id!==e.pointerId)return
+  if(!g)return
+  // A short flick may deliver its only substantial displacement on touchend.
+  if(!cancel&&!g.d)move(point,e)
   gesture=null
   if(!g.d)return
-  suppressUntil=performance.now()+220
-  const speed=e.timeStamp-g.at>100?0:Math.max(-3,Math.min(g.v,3))
-  const commit=e.type==='pointerup'&&(g.f?g.distance>21&&g.target+speed*.13>.31:g.distance>45)
+  suppressUntil=performance.now()+240
+  const distance=cancel?0:g.d*(g.x-point.clientX)
+  const speed=e.timeStamp-g.at>100?0:g.v
+  const width=g.f?.w||book.clientWidth/(mq.matches?1:2)
+  const commit=!cancel&&(distance>=Math.min(68,width*.15)||distance>=27&&speed>.32)
   if(!g.f){if(commit)navigate(g.to);return}
-  if(commit){save();if(linkedPage())history.replaceState(null,"","#page-"+(state.page+1))}
+  if(commit){state.page=g.to;rememberPage()}
   g.f.returning=!commit
-  settle(g.f,+commit,speed)
+  settle(g.f,+commit,Math.max(-3,Math.min(speed*1000/width,3)))
  }
- for(const name of ['pointerup','pointercancel','lostpointercapture'])book.addEventListener(name,release)
- book.addEventListener('click',e=>{if(performance.now()<suppressUntil){e.preventDefault();e.stopPropagation()}},true)
+ // Use one input stream per gesture. Native touch avoids implicit pointer
+ // capture transfers from buttons, SVG pins and images on mobile browsers.
+ const nativeTouch='ontouchstart' in window
+ book.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){release(null,e,true);return}
+  const p=e.touches[0]
+  begin(p,e,p.identifier,true)
+ },{passive:true})
+ function finger(list){return Array.from(list).find(t=>t.identifier===gesture.id)}
+ book.addEventListener('touchmove',e=>{
+  if(!gesture?.touch)return
+  if(e.touches.length!==1){release(null,e,true);return}
+  const p=finger(e.touches)
+  if(p)move(p,e)
+ },{passive:false})
+ book.addEventListener('touchend',e=>{
+  if(!gesture?.touch)return
+  const p=finger(e.changedTouches)
+  if(p)release(p,e)
+ },{passive:false})
+ book.addEventListener('touchcancel',e=>{if(gesture?.touch)release(null,e,true)})
+ book.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0||nativeTouch&&e.pointerType==='touch')return
+  begin(e,e,e.pointerId,false)
+ })
+ const matches=e=>gesture&&!gesture.touch&&gesture.id===e.pointerId
+ window.addEventListener('pointermove',e=>{if(matches(e))move(e,e)})
+ window.addEventListener('pointerup',e=>{if(matches(e))release(e,e)})
+ window.addEventListener('pointercancel',e=>{if(matches(e))release(null,e,true)})
+ window.addEventListener('blur',e=>release(null,e,true))
+ book.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.detail){e.preventDefault();e.stopPropagation()}},true)
  book.addEventListener('dragstart',e=>e.preventDefault())
  return navigate
 })()
